@@ -7,7 +7,7 @@ use piece::Piece;
 use std::{
     io::{self, Stdout},
     ops::ControlFlow,
-    thread::sleep,
+    sync::mpsc::{TryRecvError, channel},
     time::Duration,
 };
 
@@ -137,10 +137,32 @@ impl Board {
                     None => print!("{RESET}. "),
                 }
             }
-            println!("{RESET}");
+            println!("{RESET}\r");
         }
         Ok(())
     }
+    fn modify_piece_state(&mut self, modify: PieceModify) {
+        let piece = &mut self.piece;
+        match modify {
+            PieceModify::Left => {
+                if piece.x > 0 {
+                    piece.x -= 1;
+                }
+            }
+            PieceModify::Right => {
+                if piece.x < 5 {
+                    piece.x += 1;
+                }
+            }
+            PieceModify::Rotate => todo!(),
+        }
+    }
+}
+
+pub enum PieceModify {
+    Left,
+    Right,
+    Rotate,
 }
 
 use std::io::stdout;
@@ -148,19 +170,63 @@ use std::io::stdout;
 use crossterm::{
     ExecutableCommand,
     cursor::{RestorePosition, SavePosition},
+    event::{KeyCode, KeyEvent, KeyModifiers},
+    terminal,
 };
 
-fn main() -> io::Result<()> {
+use crossterm::event::{Event, poll, read};
+
+use ctrlc::set_handler;
+
+fn handle_keypress(key_event: KeyEvent, board: &mut Board) -> ControlFlow<()> {
+    match (key_event.code, key_event.modifiers) {
+        (KeyCode::Left, _) => board.modify_piece_state(PieceModify::Left),
+        (KeyCode::Right, _) => board.modify_piece_state(PieceModify::Right),
+        (KeyCode::Char('c'), KeyModifiers::CONTROL) => return ControlFlow::Break(()),
+        _ => {}
+    }
+    ControlFlow::Continue(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    terminal::enable_raw_mode()?;
+    let (tx, rx) = channel();
+    set_handler(move || {
+        println!("Exiting...");
+        if let Err(e) = tx.send(()) {
+            eprintln!("{e}");
+        }
+    })?;
     let mut stdout = stdout();
     let mut board = Board::empty();
     stdout.execute(SavePosition).unwrap();
 
     loop {
         board.render(&mut stdout)?;
-        sleep(Duration::from_millis(40));
+        // Might need to modify since getting input can speed up the movement of the piece
+        if poll(Duration::from_millis(500))? {
+            match read()? {
+                Event::Key(event) => {
+                    if handle_keypress(event, &mut board).is_break() {
+                        println!("Exiting...\r");
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
         if matches!(board.update(), ControlFlow::Break(())) {
             break;
         }
+        match rx.try_recv() {
+            Ok(()) => break,
+            Err(TryRecvError::Disconnected) => {
+                eprintln!("Channel disconnected");
+                break;
+            }
+            _ => {}
+        }
     }
+    terminal::disable_raw_mode()?;
     Ok(())
 }

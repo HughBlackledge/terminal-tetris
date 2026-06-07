@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 crossterm = "0.29.0"
+ctrlc = { version = "3.5.2", features = ["termination"] }
 rand = "0.10.1"
