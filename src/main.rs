@@ -142,16 +142,21 @@ impl Board {
         Ok(())
     }
     fn modify_piece_state(&mut self, modify: PieceModify) {
-        let piece = &mut self.piece;
         match modify {
             PieceModify::Left => {
-                if piece.x > 0 {
-                    piece.x -= 1;
+                if self.piece.x > 0 {
+                    self.piece.x -= 1;
+                    if self.collides(&self.piece) {
+                        self.piece.x += 1;
+                    }
                 }
             }
             PieceModify::Right => {
-                if piece.x < 5 {
-                    piece.x += 1;
+                if self.piece.x < 5 {
+                    self.piece.x += 1;
+                    if self.collides(&self.piece) {
+                        self.piece.x -= 1;
+                    }
                 }
             }
             PieceModify::Rotate => todo!(),
