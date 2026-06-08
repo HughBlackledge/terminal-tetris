@@ -60,6 +60,8 @@ impl Piece {
     }
 }
 
+// This is used to generate the bitmasks for the rotation lookup table and so will show up as unused
+#[allow(unused)]
 fn rotate_cw(piece: u16) -> u16 {
     let mut result = 0u16;
     for row in 0..4i32 {
@@ -133,8 +135,9 @@ pub enum PieceModify {
     Rotate(Direction),
 }
 
+// A test was used to do a one off generation of the rotation lookups because more elegant solutions didn't seem worth the time cost
 #[test]
-fn test() {
+fn generate_rotation_lookup() {
     for i in 0..7 {
         let mut piece = Piece::new(i);
         print!("[0b{:0b}", piece.bitmask);
