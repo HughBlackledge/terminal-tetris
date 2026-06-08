@@ -9,12 +9,6 @@ use std::{
     time::Duration,
 };
 
-pub enum PieceModify {
-    Left,
-    Right,
-    Rotate,
-}
-
 use std::io::stdout;
 
 use crossterm::{ExecutableCommand, cursor::SavePosition, terminal};

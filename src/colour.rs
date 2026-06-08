@@ -2,16 +2,17 @@ use std::fmt::Display;
 pub const RESET: &str = "\x1b[0m";
 
 #[derive(Clone, Copy, Default)]
+#[repr(u8)]
 pub enum Colour {
     #[default]
-    None,
-    Aqua,
-    Blue,
-    Orange,
-    Yellow,
-    Green,
-    Purple,
-    Red,
+    None = 0,
+    Aqua = 1,
+    Blue = 2,
+    Orange = 3,
+    Yellow = 4,
+    Green = 5,
+    Purple = 6,
+    Red = 7,
 }
 
 impl Display for Colour {

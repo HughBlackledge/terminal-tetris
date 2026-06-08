@@ -46,7 +46,7 @@ impl Board {
         None
     }
     pub fn collides(&self, piece: &Piece) -> bool {
-        let mask = piece.bitboard;
+        let mask = piece.bitmask;
 
         for py in 0..4 {
             // isolate the 4 bits associated with the given y value (0xF == 0b1111)
@@ -66,7 +66,7 @@ impl Board {
     }
 
     pub fn lock_piece(&mut self, piece: &mut Piece) {
-        let mask = piece.bitboard;
+        let mask = piece.bitmask;
 
         for py in 0..4 {
             let board_y = piece.y as i32 + py;

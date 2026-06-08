@@ -6,7 +6,10 @@ use std::{
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use rand::rngs::ThreadRng;
 
-use crate::{PieceModify, board::Board, piece::Piece};
+use crate::{
+    board::Board,
+    piece::{Direction, Piece, PieceModify},
+};
 
 pub struct Game {
     board: Board,
@@ -43,7 +46,7 @@ impl Game {
     }
     fn modify_piece_state(&mut self, modify: PieceModify) {
         match modify {
-            PieceModify::Left => {
+            PieceModify::Move(Direction::Left) => {
                 if self.piece.x > 0 {
                     self.piece.x -= 1;
                     if self.board.collides(&self.piece) {
@@ -51,19 +54,30 @@ impl Game {
                     }
                 }
             }
-            PieceModify::Right => {
+            PieceModify::Move(Direction::Right) => {
                 self.piece.x += 1;
                 if self.board.collides(&self.piece) {
                     self.piece.x -= 1;
                 }
             }
-            PieceModify::Rotate => todo!(),
+            PieceModify::Rotate(direction) => {
+                self.piece.rotate(direction);
+                if self.board.collides(&self.piece) {
+                    self.piece.rotate(direction.opposite());
+                }
+            }
         }
     }
     pub fn handle_keypress(&mut self, key_event: KeyEvent) -> ControlFlow<()> {
         match (key_event.code, key_event.modifiers) {
-            (KeyCode::Left, _) => self.modify_piece_state(PieceModify::Left),
-            (KeyCode::Right, _) => self.modify_piece_state(PieceModify::Right),
+            (KeyCode::Left, _) => self.modify_piece_state(PieceModify::Move(Direction::Left)),
+            (KeyCode::Right, _) => self.modify_piece_state(PieceModify::Move(Direction::Right)),
+            (KeyCode::Char('z'), _) => {
+                self.modify_piece_state(PieceModify::Rotate(Direction::Left))
+            }
+            (KeyCode::Char('x'), _) => {
+                self.modify_piece_state(PieceModify::Rotate(Direction::Right))
+            }
             (KeyCode::Char('c'), KeyModifiers::CONTROL) => return ControlFlow::Break(()),
             _ => {}
         }
