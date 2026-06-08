@@ -15,6 +15,7 @@ pub struct Game {
     board: Board,
     piece: Piece,
     rng: ThreadRng,
+    score: u64,
 }
 
 impl Game {
@@ -25,17 +26,24 @@ impl Game {
             board: Board::empty(),
             piece,
             rng,
+            score: 0,
         }
     }
     pub fn render(&self, stdout: &mut Stdout) -> io::Result<()> {
         self.board.render(&self.piece, stdout)
     }
+
+    fn add_score(&mut self, cleared_lines: usize) {
+        self.score += [40, 100, 300, 1200][cleared_lines]
+    }
+
     pub fn update(&mut self) -> ControlFlow<()> {
         self.piece.y += 1;
         if self.board.collides(&self.piece) {
             self.piece.y -= 1;
             self.board.lock_piece(&mut self.piece);
-            self.board.clear_lines();
+            let cleared_lines = self.board.clear_lines();
+            self.add_score(cleared_lines);
             self.piece = Piece::create_random(&mut self.rng);
             // Checks if the piece immediately hits the board top and thus the game ends
             if self.board.collides(&self.piece) {
