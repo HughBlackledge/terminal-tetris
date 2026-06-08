@@ -32,6 +32,7 @@ impl Game {
         if self.board.collides(&self.piece) {
             self.piece.y -= 1;
             self.board.lock_piece(&mut self.piece);
+            self.board.clear_lines();
             self.piece = Piece::create_random(&mut self.rng);
             // Checks if the piece immediately hits the board top and thus the game ends
             if self.board.collides(&self.piece) {
@@ -51,11 +52,9 @@ impl Game {
                 }
             }
             PieceModify::Right => {
-                if self.piece.x < 5 {
-                    self.piece.x += 1;
-                    if self.board.collides(&self.piece) {
-                        self.piece.x -= 1;
-                    }
+                self.piece.x += 1;
+                if self.board.collides(&self.piece) {
+                    self.piece.x -= 1;
                 }
             }
             PieceModify::Rotate => todo!(),
