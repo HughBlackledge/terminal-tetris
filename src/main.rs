@@ -6,7 +6,7 @@ mod piece;
 use std::{
     ops::ControlFlow,
     sync::mpsc::{TryRecvError, channel},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use crossterm::event::{Event, poll, read};
@@ -33,6 +33,17 @@ fn app(terminal: &mut DefaultTerminal) -> Result<(), Box<dyn std::error::Error>>
     })?;
     let mut game = Game::empty();
     loop {
+        if poll(Duration::from_millis(16))? {
+            match read()? {
+                Event::Key(event) => {
+                    if game.handle_keypress(event).is_break() {
+                        println!("Exiting...\r");
+                        break Ok(());
+                    }
+                }
+                _ => {}
+            }
+        }
         terminal.draw(|frame| {
             let board = Block::bordered()
                 .border_set(symbols::border::DOUBLE)
@@ -44,19 +55,8 @@ fn app(terminal: &mut DefaultTerminal) -> Result<(), Box<dyn std::error::Error>>
             frame.render_widget(board, board_area);
             frame.render_widget(game.display(), board_area.inner(Margin::new(1, 1)));
         })?;
-        if poll(Duration::from_millis(500))? {
-            match read()? {
-                Event::Key(event) => {
-                    if game.handle_keypress(event).is_break() {
-                        println!("Exiting...\r");
-                        break Ok(());
-                    }
-                }
-                _ => {}
-            }
-        }
-        if matches!(game.update(), ControlFlow::Break(())) {
-            break Ok(());
+        if let ControlFlow::Break(reason) = game.update() {
+            break reason;
         }
         match rx.try_recv() {
             Ok(()) => break Ok(()),

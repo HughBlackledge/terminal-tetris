@@ -1,4 +1,7 @@
-use std::ops::ControlFlow;
+use std::{
+    ops::ControlFlow,
+    time::{Duration, SystemTime},
+};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use rand::rngs::ThreadRng;
@@ -13,6 +16,7 @@ pub struct Game {
     piece: Piece,
     rng: ThreadRng,
     pub score: u64,
+    last_frame: SystemTime,
 }
 
 impl Game {
@@ -24,6 +28,7 @@ impl Game {
             piece,
             rng,
             score: 0,
+            last_frame: SystemTime::now(),
         }
     }
 
@@ -31,18 +36,28 @@ impl Game {
         self.score += [0, 40, 100, 300, 1200][cleared_lines]
     }
 
-    pub fn update(&mut self) -> ControlFlow<()> {
-        self.piece.y += 1;
-        if self.board.collides(&self.piece) {
-            self.piece.y -= 1;
-            self.board.lock_piece(&mut self.piece);
-            let cleared_lines = self.board.clear_lines();
-            self.add_score(cleared_lines);
-            self.piece = Piece::create_random(&mut self.rng);
-            // Checks if the piece immediately hits the board top and thus the game ends
+    pub fn apply_delta_time(&self) -> ControlFlow<Box<dyn std::error::Error>, bool> {
+        match self.last_frame.elapsed() {
+            Err(e) => ControlFlow::Break(e.into()),
+            Ok(elapsed) => ControlFlow::Continue(elapsed >= Duration::from_millis(800)),
+        }
+    }
+
+    pub fn update(&mut self) -> ControlFlow<Result<(), Box<dyn std::error::Error>>, ()> {
+        if self.apply_delta_time().map_break(Err)? {
+            self.piece.y += 1;
             if self.board.collides(&self.piece) {
-                return ControlFlow::Break(());
+                self.piece.y -= 1;
+                self.board.lock_piece(&mut self.piece);
+                let cleared_lines = self.board.clear_lines();
+                self.add_score(cleared_lines);
+                self.piece = Piece::create_random(&mut self.rng);
+                // Checks if the piece immediately hits the board top and thus the game ends
+                if self.board.collides(&self.piece) {
+                    return ControlFlow::Break(Ok(()));
+                }
             }
+            self.last_frame = SystemTime::now();
         }
         ControlFlow::Continue(())
     }
