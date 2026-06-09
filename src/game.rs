@@ -1,13 +1,10 @@
-use std::{
-    io::{self, Stdout},
-    ops::ControlFlow,
-};
+use std::ops::ControlFlow;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use rand::rngs::ThreadRng;
 
 use crate::{
-    board::Board,
+    board::{Board, TetrisBoard},
     piece::{Direction, Piece, PieceModify},
 };
 
@@ -15,7 +12,7 @@ pub struct Game {
     board: Board,
     piece: Piece,
     rng: ThreadRng,
-    score: u64,
+    pub score: u64,
 }
 
 impl Game {
@@ -28,9 +25,6 @@ impl Game {
             rng,
             score: 0,
         }
-    }
-    pub fn render(&self, stdout: &mut Stdout) -> io::Result<()> {
-        self.board.render(&self.piece, stdout)
     }
 
     fn add_score(&mut self, cleared_lines: usize) {
@@ -90,5 +84,9 @@ impl Game {
             _ => {}
         }
         ControlFlow::Continue(())
+    }
+
+    pub fn display<'a>(&'a self) -> TetrisBoard<'a> {
+        TetrisBoard::new(&self.board, &self.piece)
     }
 }

@@ -1,13 +1,8 @@
-use std::io::{self, Stdout};
-
-use crossterm::{ExecutableCommand, cursor::RestorePosition};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
 const COMPLETE_ROW: u16 = (1 << 11) - 1;
 
-use crate::{
-    colour::{Colour, RESET},
-    piece::Piece,
-};
+use crate::{colour::Colour, piece::Piece};
 
 pub struct Board {
     lines: [u16; 20],
@@ -122,19 +117,49 @@ impl Board {
 
         cleared
     }
+}
 
-    pub fn render(&self, piece: &Piece, stdout: &mut Stdout) -> io::Result<()> {
-        // Overwrite the previous board rather than printing under it
-        stdout.execute(RestorePosition)?;
+pub struct TetrisBoard<'a> {
+    board: &'a Board,
+    piece: &'a Piece,
+}
+
+impl<'a> TetrisBoard<'a> {
+    pub fn new(board: &'a Board, piece: &'a Piece) -> Self {
+        Self { board, piece }
+    }
+    fn cell_colour(&self, x: usize, y: usize, piece: &Piece) -> Option<Colour> {
+        self.board.cell_colour(x, y, piece)
+    }
+    fn draw_cell(&self, buf: &mut Buffer, area: Rect, x: u16, y: u16, color: Color, c: char) {
+        buf[(x + area.left(), y + area.top())]
+            .set_bg(color)
+            .set_fg(color)
+            .set_char(c);
+    }
+}
+
+impl<'a> Widget for TetrisBoard<'a> {
+    fn render(self, area: Rect, buf: &mut Buffer)
+    where
+        Self: Sized,
+    {
         for y in 0..20 {
             for x in 0..10 {
-                match self.cell_colour(x, y, piece) {
-                    Some(c) => print!("{c}[]"),
-                    None => print!("{RESET}. "),
+                match self
+                    .cell_colour(x as usize, y as usize, self.piece)
+                    .map(Colour::into_ratatui)
+                {
+                    Some(c) => {
+                        self.draw_cell(buf, area, 2 * x, y, c, '[');
+                        self.draw_cell(buf, area, 2 * x + 1, y, c, ']');
+                    }
+                    None => {
+                        self.draw_cell(buf, area, 2 * x, y, Color::Reset, '.');
+                        self.draw_cell(buf, area, 2 * x + 1, y, Color::Reset, ' ');
+                    }
                 }
             }
-            println!("{RESET}\r");
         }
-        Ok(())
     }
 }

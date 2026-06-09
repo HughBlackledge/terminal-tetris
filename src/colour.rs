@@ -1,4 +1,6 @@
 use std::fmt::Display;
+
+use ratatui::style::Color;
 pub const RESET: &str = "\x1b[0m";
 
 #[derive(Clone, Copy, Default)]
@@ -13,6 +15,21 @@ pub enum Colour {
     Green = 5,
     Purple = 6,
     Red = 7,
+}
+
+impl Colour {
+    pub fn into_ratatui(self) -> Color {
+        match self {
+            Colour::None => Color::Reset,
+            Colour::Aqua => Color::Cyan,
+            Colour::Blue => Color::Blue,
+            Colour::Orange => Color::Indexed(215),
+            Colour::Yellow => Color::Yellow,
+            Colour::Green => Color::Green,
+            Colour::Purple => Color::Magenta,
+            Colour::Red => Color::Red,
+        }
+    }
 }
 
 impl Display for Colour {
