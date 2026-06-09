@@ -28,7 +28,7 @@ impl Game {
     }
 
     fn add_score(&mut self, cleared_lines: usize) {
-        self.score += [40, 100, 300, 1200][cleared_lines]
+        self.score += [0, 40, 100, 300, 1200][cleared_lines]
     }
 
     pub fn update(&mut self) -> ControlFlow<()> {

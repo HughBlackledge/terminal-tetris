@@ -114,7 +114,9 @@ impl Board {
             self.lines[y] = 0;
             self.colours[y] = [Colour::None; 10];
         }
-
+        // if cleared > 0 {
+        //     println!("{cleared}");
+        // }
         cleared
     }
 }
